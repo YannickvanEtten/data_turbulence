@@ -6,7 +6,8 @@ Monthly mean of the box share pi_t per year and calendar month (MOG):
   b  each month relative to its own 1979-1988 average, as a log ratio (diverging scale,
      halving and doubling equally far from 0), labelled in %.
 
-    python quantile/note_seasonal_heatmap.py [--severity moderate]
+    python quantile/note_seasonal_heatmap.py [--severity moderate] [--period extended]
+(Panel b's reference is the first ten years of the data: 1979-1988 in both periods.)
 Output: cat_outputs/quantile/note/fig_note_seasonal_heatmap_<severity>.pdf/.png
 """
 from __future__ import annotations
@@ -40,8 +41,10 @@ plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--severity", default="moderate")
+    qd.add_period_arg(ap)
     args = ap.parse_args()
-    z = np.load(qd.DATA)
+    z, P = qd.load(args.period)
+    (b0, b1), _ = P.windows(10)
     t = z["time"].astype("datetime64[ns]")
     yr = t.astype("datetime64[Y]").astype(int) + 1970
     mo = t.astype("datetime64[M]").astype(int) % 12 + 1
@@ -49,7 +52,7 @@ def main() -> int:
     sevs = [str(s) for s in z["severities"]]
     pi = z["pi"][sevs.index(args.severity)]
     M = np.array([[pi[(yr == y) & (mo == m)].mean() for m in range(1, 13)] for y in years]) * 100
-    base = M[(years >= 1979) & (years <= 1988)].mean(0)
+    base = M[(years >= b0) & (years <= b1)].mean(0)
     R = np.log(M / base)                       # log ratio: halving and doubling equally far from 0
 
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(WIDTH, 0.72 * WIDTH))
@@ -60,10 +63,10 @@ def main() -> int:
     im2 = a2.imshow(R, aspect="auto", cmap=DIV, extent=ext, interpolation="nearest",
                     norm=TwoSlopeNorm(vcenter=0, vmin=-lim, vmax=lim))
     a1.set_title("a  Share of the box in turbulence (%)", loc="left", color=qd.INK)
-    a2.set_title("b  Change vs. same month 1979–1988", loc="left", color=qd.INK)
+    a2.set_title(f"b  Change vs. same month {b0}–{b1}", loc="left", color=qd.INK)
     for ax in (a1, a2):
         ax.set_xticks(np.arange(1, 13), MONTHS)
-        ax.set_yticks([1980, 1990, 2000, 2010, 2020])
+        ax.set_yticks(qd.year_ticks(P, 10))
         ax.tick_params(length=2)
         for sp in ax.spines.values():
             sp.set_visible(False)
@@ -75,9 +78,10 @@ def main() -> int:
         c.outline.set_visible(False)
         c.ax.tick_params(labelsize=6.5, length=2)
     fig.tight_layout(pad=0.4, w_pad=1.4)
-    out = qd.DATA.parent / "note"
+    out = qd.OUT_ROOT / "note"
+    out.mkdir(exist_ok=True)
     for e in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_seasonal_heatmap_{args.severity}.{e}", dpi=300 if e == "png" else None)
+        fig.savefig(out / f"fig_note_seasonal_heatmap_{args.severity}{P.suffix}.{e}", dpi=300 if e == "png" else None)
     print("range of panel a:", M.min().round(2), M.max().round(2),
           "| panel b ratio range", np.exp(R.min()).round(2), np.exp(R.max()).round(2), "(scale clips at 0.4 and 2.5)")
     return 0

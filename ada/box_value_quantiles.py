@@ -26,12 +26,20 @@ SAME calendar year Y.
 
 BUILT-IN CHECK (merge step): the annual e_{i,annual,tau,k} must reproduce
 cat_outputs/final/per_diagnostic_annual_<sev>_audit_series.csv to 1e-8 for all
-21 diagnostics, 5 severities and 42 years. Exit 4 otherwise.
+21 diagnostics, 5 severities and every year of the period. Exit 4 otherwise.
 
 TWO MODES
     --year Y     one year (one array task): writes <store-dir>/box_value_q_Y.npz
                  atomically; skips if that file exists with the same config.
-    --merge      after all 42 exist: writes the repo CSVs and runs the check.
+    --merge      after all years of the period exist: writes the repo CSVs and
+                 runs the check.
+
+PERIOD (analysis_period.py): default --period replication = 1979-2020, file
+names unchanged. --period extended = 1979-2025: the merged CSVs get the suffix
+_1979-2025 (box_value_quantiles_audit_1979-2025.csv, ...), and the check reads
+the archived series of the same period. Per-year files box_value_q_<year>.npz
+do not depend on the period and are shared, so extending only computes the
+new years. jobs/32 maps array task i to year START_YEAR + i.
 """
 from __future__ import annotations
 
@@ -52,6 +60,7 @@ REPO = Path(__file__).resolve().parents[1]
 BASE = Path("/scistor/SBE-EDS-ClimateKoopman/yen230")
 sys.path.insert(0, str(REPO))
 
+import analysis_period                                   # noqa: E402
 import calibration                                       # noqa: E402
 from calib_weighted_percentile import weighted_percentile  # noqa: E402
 
@@ -112,8 +121,7 @@ def main() -> int:
     ap.add_argument("--base", default=str(BASE))
     ap.add_argument("--derived-subdir", default="derived/north_atlantic_audit")
     ap.add_argument("--thresholds", default="calibration/thresholds_2026-09-11.json")
-    ap.add_argument("--start-year", type=int, default=1979)
-    ap.add_argument("--end-year", type=int, default=2020)
+    analysis_period.add_args(ap)
     ap.add_argument("--store-dir", default=None)
     ap.add_argument("--outdir", default=str(REPO / "cat_outputs" / "quantile"))
     ap.add_argument("--final-dir", default=str(REPO / "cat_outputs" / "final"))
@@ -126,15 +134,22 @@ def main() -> int:
         tpath = base / tpath
     thresholds, signs, prov = calibration.load_thresholds(tpath)
     names = list(thresholds)
-    tag = "_audit" if "audit" in args.derived_subdir else ""
-    store_dir = Path(args.store_dir) if args.store_dir else base / "derived" / f"box_value_q{tag}"
-    years = list(range(args.start_year, args.end_year + 1))
+    P = analysis_period.resolve(args)
+    base_tag = "_audit" if "audit" in args.derived_subdir else ""
+    tag = base_tag + P.suffix          # period-specific merged outputs
+    # per-year files do not depend on the period -> shared store dir
+    store_dir = Path(args.store_dir) if args.store_dir else base / "derived" / f"box_value_q{base_tag}"
+    years = P.years
+    if args.year and args.year not in years:
+        print(f"!! --year {args.year} is outside the period {P.label}. Refusing.")
+        return 2
 
     print(f">>> {VERSION}   {'year ' + str(args.year) if args.year else 'merge'}")
     print(f">>> host {socket.gethostname()}  pid {os.getpid()}  {time.strftime('%Y-%m-%dT%H:%M:%S')}")
     print(f">>> series {base / args.derived_subdir}")
     print(f">>> thresholds {tpath}")
     print(f">>> per-year {store_dir}")
+    print(f">>> period {P.name} {years[0]}-{years[-1]} (n={len(years)}), output tag {tag!r}")
 
     # ---- pairing guard (same three conditions as box_share_series.py)
     cal_dir = str(prov.get("derived_subdir", prov.get("period", "")))
@@ -226,7 +241,7 @@ def main() -> int:
     rows, missing_sev = [], []
     for k, s in enumerate(SEVERITIES):
         arch = bss.read_archived(Path(args.final_dir), s, tag)
-        if not arch:
+        if not arch or any(yy not in arch for yy in years):
             missing_sev.append(s)
             continue
         for i, n in enumerate(names):
@@ -240,9 +255,10 @@ def main() -> int:
         w.writerows(rows)
     passed = not missing_sev and all(r[-1] == "ok" for r in rows)
     print("   PASS: same data, weights and thresholds as the trend series" if passed else
-          f"   !! CHECK FAILED (missing archived severities: {missing_sev})")
+          f"   !! CHECK FAILED (archived series missing or incomplete for {missing_sev}; "
+          f"run ada/per_diagnostic_all_severities.py with the same --period first)")
 
-    print("\nQUICK LOOK — annual, fitted 1979->2020 change of the box percentiles "
+    print(f"\nQUICK LOOK — annual, fitted {years[0]}->{years[-1]} change of the box percentiles "
           "(preliminary, plain OLS; analysis is local)")
     x = np.asarray(years, float)
     idx = [int(np.argmin(np.abs(THETAS - t))) for t in (0.5, 0.9, 0.97, 0.99, 0.9965, 0.999)]

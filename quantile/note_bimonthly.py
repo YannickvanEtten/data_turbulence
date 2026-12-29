@@ -8,7 +8,7 @@ trend and relative change (as eq. 5-6), OLS Fieller 95 % interval. Dashed: the p
 block would have followed had it grown by the same percentage as the whole year.
 Shared y-axis, so the seasonal levels can be compared between panels.
 
-    python quantile/note_bimonthly.py [--severity moderate]
+    python quantile/note_bimonthly.py [--severity moderate] [--period extended]
 Output: cat_outputs/quantile/note/fig_note_bimonthly_<severity>.pdf/.png (+ numbers on stdout)
 """
 from __future__ import annotations
@@ -42,8 +42,9 @@ plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 7.5, "axes.labelsize": 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--severity", default="moderate")
+    qd.add_period_arg(ap)
     args = ap.parse_args()
-    z = np.load(qd.DATA)
+    z, P = qd.load(args.period)
     t = z["time"].astype("datetime64[ns]")
     yr = t.astype("datetime64[Y]").astype(int) + 1970
     mo = t.astype("datetime64[M]").astype(int) % 12 + 1
@@ -73,7 +74,7 @@ def main() -> int:
         ax.plot(xs, y0 * (1 + dy * (xs - xs[0]) / (x[-1] - x[0])) * 100, "--", lw=1.1, color=qd.C_MEAN, zorder=4)
         ax.set_title(f"{name}:  Δ = {f['delta']:+.0%}  [{f['lo_ols']:+.0%}, {f['hi_ols']:+.0%}]",
                      loc="left", color=qd.INK)
-        ax.set_xticks([1980, 1990, 2000, 2010, 2020])
+        ax.set_xticks(qd.year_ticks(P, 10))
         ax.grid(axis="y", color=qd.GRID, lw=0.6)
         ax.set_axisbelow(True)
         for sp in ("top", "right"):
@@ -82,9 +83,10 @@ def main() -> int:
     for ax in axes[:, 0]:
         ax.set_ylabel("share of box (%)")
     fig.tight_layout(pad=0.4, h_pad=0.7, w_pad=1.2)
-    out = qd.DATA.parent / "note"
+    out = qd.OUT_ROOT / "note"
+    out.mkdir(exist_ok=True)
     for e in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_bimonthly_{args.severity}.{e}", dpi=300 if e == "png" else None)
+        fig.savefig(out / f"fig_note_bimonthly_{args.severity}{P.suffix}.{e}", dpi=300 if e == "png" else None)
     return 0
 
 

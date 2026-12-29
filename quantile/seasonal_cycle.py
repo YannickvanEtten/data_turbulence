@@ -13,6 +13,7 @@ supervisor note), Fieller 95 % intervals under OLS errors.
 
     python quantile/seasonal_cycle.py                     # figure for MOG
     python quantile/seasonal_cycle.py --severity severe
+    python quantile/seasonal_cycle.py --period extended   # 1979-2025, outputs get _1979-2025
 Output (cat_outputs/quantile/):
     fig_seasonal_cycle_<severity>.png / .pdf
     seasonal_cycle.csv          all five severities, per month
@@ -34,7 +35,6 @@ qd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(qd)
 
 MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-EARLY, LATE = (1979, 1988), (2011, 2020)
 
 
 def monthly_means(pi, yr, mo, years):
@@ -45,20 +45,24 @@ def monthly_means(pi, yr, mo, years):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--severity", default="moderate", choices=list(qd.LABEL))
+    qd.add_period_arg(ap)
     args = ap.parse_args()
 
-    z = np.load(qd.DATA)
+    z, P = qd.load(args.period)
+    EARLY, LATE = P.windows(10)          # (1979, 1988), (2011, 2020) for the replication period
+    e_tag = f"{EARLY[0]}_{str(EARLY[1])[2:]}"
+    l_tag = f"{LATE[0]}_{str(LATE[1])[2:]}"
     t = z["time"].astype("datetime64[ns]")
     yr = t.astype("datetime64[Y]").astype(int) + 1970
     mo = t.astype("datetime64[M]").astype(int) % 12 + 1
     years = np.unique(yr)
     x = years.astype(float)
     sevs = [str(s) for s in z["severities"]]
-    out = qd.DATA.parent
+    out = qd.OUT_ROOT
 
     res = {}
-    with (out / "seasonal_cycle.csv").open("w") as fh:
-        fh.write("severity,month,level_1979_88_pct,level_2011_20_pct,delta,fieller_lo,fieller_hi,t_ols,dw\n")
+    with (out / f"seasonal_cycle{P.suffix}.csv").open("w") as fh:
+        fh.write(f"severity,month,level_{e_tag}_pct,level_{l_tag}_pct,delta,fieller_lo,fieller_hi,t_ols,dw\n")
         for s in sevs:
             M = monthly_means(z["pi"][sevs.index(s)], yr, mo, years)
             fits = [qd.fit_with_fieller(x, M[:, m]) for m in range(12)]
@@ -74,7 +78,8 @@ def main() -> int:
 
     M, fits, ann, e, l = res[args.severity]
     print(f"\n{qd.LABEL[args.severity]}: calmest/busiest decade-mean month ratio "
-          f"{e.min()/e.max():.2f} (1979-88) -> {l.min()/l.max():.2f} (2011-20)")
+          f"{e.min()/e.max():.2f} ({EARLY[0]}-{str(EARLY[1])[2:]}) -> {l.min()/l.max():.2f} "
+          f"({LATE[0]}-{str(LATE[1])[2:]})")
 
     # ------------------------------------------------------------- figure
     plt.rcParams.update({"font.size": 8.5, "axes.edgecolor": qd.INK2,
@@ -103,7 +108,7 @@ def main() -> int:
     a2.plot(mm, d, "o", ms=5.5, color=qd.C_DEC, mec="white", mew=0.8, zorder=4)
     a2.text(12.4, ann["delta"] * 100, f"whole year\n{ann['delta']:+.0%}", va="center",
             ha="left", fontsize=8, color=qd.INK, clip_on=False)
-    a2.set_ylabel("fitted change 1979→2020 (%)")
+    a2.set_ylabel(f"fitted change {P.start}→{P.end} (%)")
     a2.set_title("b  Fitted change per calendar month, with 95 % interval", loc="left",
                  fontsize=9.5, color=qd.INK)
 
@@ -116,17 +121,17 @@ def main() -> int:
             ax.spines[sp].set_visible(False)
 
     fig.suptitle(f"Seasonal cycle of the turbulent box share and its change, "
-                 f"{qd.LABEL[args.severity]}, ensemble of 21, 1979–2020",
+                 f"{qd.LABEL[args.severity]}, ensemble of 21, {P.label}",
                  x=0.01, ha="left", fontsize=10.5, color=qd.INK)
     fig.text(0.01, 0.01,
              "Per year and month: mean of the 3-hourly cos(lat)-weighted share of Prosser's box above "
-             "threshold. Δ = fitted 2020 / fitted 1979 − 1, linear trend over 42 years;\nFieller 95 % "
+             f"threshold. Δ = fitted {P.end} / fitted {P.start} − 1, linear trend over {P.n} years;\nFieller 95 % "
              "intervals under OLS errors, pointwise, no serial-correlation or multiple-testing "
              "correction (12 months tested). Orange: the whole-year series.",
              fontsize=7.5, color=qd.INK2)
     fig.tight_layout(rect=(0, 0.08, 0.97, 0.93))
     for ext in ("png", "pdf"):
-        p = out / f"fig_seasonal_cycle_{args.severity}.{ext}"
+        p = out / f"fig_seasonal_cycle_{args.severity}{P.suffix}.{ext}"
         fig.savefig(p, dpi=200 if ext == "png" else None)
         print("  ->", p)
     return 0

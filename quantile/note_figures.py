@@ -4,7 +4,7 @@ quantile/note_figures.py -- print versions of the quantile figures for the note.
 Sized for a 140 mm text width (A4, 35 mm margins), no titles or footnotes in
 the image (the LaTeX caption carries them), vector PDF + PNG preview.
 
-    python quantile/note_figures.py
+    python quantile/note_figures.py [--period extended]   (extended: outputs get _1979-2025)
 Intervals in the figures: OLS Fieller 95 % (as Prosser and the first note). The Prais-Winsten
 (AR(1)) intervals (pw_fieller.py, reproduces the memo) are in note_numbers.txt for the footnote. Output (cat_outputs/quantile/note/):
     fig_note_deciles_<severity>.pdf/.png          Figure 1: nine deciles + mean, one severity
@@ -13,6 +13,7 @@ Intervals in the figures: OLS Fieller 95 % (as Prosser and the first note). The 
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 from pathlib import Path
 
@@ -58,14 +59,18 @@ def tidy(ax):
 
 
 def main() -> int:
-    z = np.load(qd.DATA)
+    ap = argparse.ArgumentParser()
+    qd.add_period_arg(ap)
+    args = ap.parse_args()
+    z, P = qd.load(args.period)
+    suf = P.suffix
     sevs = [str(s) for s in z["severities"]]
     year = z["year"]
     years = np.unique(year)
     x = years.astype(float)
-    out = qd.DATA.parent / "note"
+    out = qd.OUT_ROOT / "note"
     out.mkdir(exist_ok=True)
-    lines = []
+    lines = [f"period {P.label} ({P.n} years)"] if suf else []
 
     # per severity: quantiles, mean, fits, theta*, CV
     res = {}
@@ -95,14 +100,14 @@ def main() -> int:
                         color=qd.C_MEAN, zorder=4)
             ax.set_title(f"{name}:  Δ = {f['delta']:+.0%}  [{f['lo']:+.0%}, {f['hi']:+.0%}]",
                          loc="left", color=qd.INK, fontsize=7.5)
-            ax.set_xticks([1980, 2000, 2020])
+            ax.set_xticks(qd.year_ticks(P, 20))
             ax.margins(y=0.12)
             tidy(ax)
         for ax in axes[:, 0]:
             ax.set_ylabel("share of box (%)", fontsize=6.8)
         fig.tight_layout(pad=0.3, h_pad=0.5, w_pad=1.2)
         for ext in ("pdf", "png"):
-            fig.savefig(out / f"fig_note_deciles_{sev}.{ext}", dpi=300 if ext == "png" else None)
+            fig.savefig(out / f"fig_note_deciles_{sev}{suf}.{ext}", dpi=300 if ext == "png" else None)
         plt.close(fig)
 
     # ------------------------------------------------ Figure 2: Delta(theta)
@@ -130,7 +135,7 @@ def main() -> int:
         ax.set_xticks([0.1, 0.5, 0.9])
         tidy(ax)
     for ax in axes[:, 0]:
-        ax.set_ylabel("change 1979–2020 (%)")
+        ax.set_ylabel(f"change {P.label} (%)")
     for ax in axes[1, :2]:
         ax.set_xlabel("quantile θ")
     axes[0, 2].set_xlabel("quantile θ")
@@ -145,7 +150,7 @@ def main() -> int:
                loc="center left", frameon=False, handlelength=1.8)
     fig.tight_layout(pad=0.4, h_pad=0.9, w_pad=1.0)
     for ext in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_quantile_change.{ext}", dpi=300 if ext == "png" else None)
+        fig.savefig(out / f"fig_note_quantile_change{suf}.{ext}", dpi=300 if ext == "png" else None)
     plt.close(fig)
 
     # ------------------------------------------------ the numbers for the text
@@ -173,7 +178,7 @@ def main() -> int:
         lines.append(f"   {NAMES[s]:<5} " + "   ".join(cells))
     dws = [f["dw"] for s in sevs for f in res[s]["fq"]]
     lines.append(f"DW over all quantile fits: {min(dws):.2f}-{max(dws):.2f}")
-    (out / "note_numbers.txt").write_text("\n".join(lines) + "\n")
+    (out / f"note_numbers{suf}.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0
 

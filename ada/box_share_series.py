@@ -4,7 +4,7 @@ ada/box_share_series.py
 =======================
 (BOX-SHARE-2026-12-09)
 The one ADA reduction for the quantile-trend analysis (PLAN_quantile_trends.md,
-object A). For every 3-hourly step t of 1979-2020 it reduces the Prosser box to
+object A). For every 3-hourly step t of the period (default 1979-2020) it reduces the Prosser box to
 ONE number per diagnostic and severity: the cos(phi)-weighted share of the box
 in which the diagnostic is at or above its threshold,
 
@@ -51,6 +51,23 @@ In the repo (small, committed from ADA):
     cat_outputs/quantile/box_share_ensemble_audit.npz   ensemble, 5 severities,
                                                         every step 1979-2020
     cat_outputs/quantile/annual_mean_check_audit.csv    the built-in check
+
+PERIOD (analysis_period.py)
+---------------------------
+Default --period replication = 1979-2020: exactly the original run, same file
+names. --period extended = 1979-2025: the repo outputs and the merged
+per-diagnostic file get the suffix _1979-2025 (box_share_ensemble_audit_1979-
+2025.npz, annual_mean_check_audit_1979-2025.csv), so the 1979-2020 files are
+never overwritten. The per-year files box_share_<year>.npz are the SAME for any
+period (a year's step series does not depend on which other years are fitted),
+so both periods share one store dir: an extended run after a replication run
+only computes the new years.
+
+The built-in check compares against the archived annual series OF THE SAME
+PERIOD (per_diagnostic_annual_<sev>_audit_1979-2025_series.csv for extended),
+so run ada/per_diagnostic_all_severities.py with the same --period first. If
+that series is missing, or lacks a year of the period, the severity is
+reported NOT CHECKED (exit 4) rather than crashing.
 """
 from __future__ import annotations
 
@@ -73,6 +90,7 @@ REPO = Path(__file__).resolve().parents[1]
 BASE = Path("/scistor/SBE-EDS-ClimateKoopman/yen230")
 sys.path.insert(0, str(REPO))
 
+import analysis_period                               # noqa: E402
 import calibration                                   # noqa: E402
 
 SEVERITIES = ["light", "light_to_moderate", "moderate",
@@ -202,8 +220,7 @@ def main() -> int:
     ap.add_argument("--base", default=str(BASE))
     ap.add_argument("--derived-subdir", required=True)
     ap.add_argument("--thresholds", required=True)
-    ap.add_argument("--start-year", type=int, default=1979)
-    ap.add_argument("--end-year", type=int, default=2020)
+    analysis_period.add_args(ap)
     ap.add_argument("--store-dir", default=None,
                     help="per-year files; default $BASE/derived/box_share<tag>")
     ap.add_argument("--outdir", default=str(REPO / "cat_outputs" / "quantile"))
@@ -222,11 +239,14 @@ def main() -> int:
         tpath = base / tpath
     thresholds, signs, prov = calibration.load_thresholds(tpath)
     names = list(thresholds)                      # the 21, in the file's order
-    tag = args.tag if args.tag is not None else (
+    P = analysis_period.resolve(args)
+    base_tag = args.tag if args.tag is not None else (
         "_audit" if "audit" in args.derived_subdir else "")
-    store_dir = Path(args.store_dir) if args.store_dir else base / "derived" / f"box_share{tag}"
+    tag = base_tag + P.suffix          # period-specific outputs
+    # per-year files do not depend on the period -> one store dir for all periods
+    store_dir = Path(args.store_dir) if args.store_dir else base / "derived" / f"box_share{base_tag}"
     outdir = Path(args.outdir)
-    years = list(range(args.start_year, args.end_year + 1))
+    years = P.years
 
     # ------------------------------------------------ configuration, first lines
     print(f">>> {VERSION}")
@@ -236,7 +256,7 @@ def main() -> int:
     print(f">>> thresholds  : {tpath}")
     cal_dir = str(prov.get("derived_subdir", prov.get("period", "")))
     print(f"    calibrated on {cal_dir!r}, domain {prov.get('calibration_domain')}")
-    print(f">>> years       : {years[0]}-{years[-1]} (n={len(years)}), every 3-hourly step, "
+    print(f">>> years       : {years[0]}-{years[-1]} (n={len(years)}, period {P.name}), every 3-hourly step, "
           f"box {ftc.PROSSER_BOX}")
     print(f">>> diagnostics : {len(names)}   severities: {', '.join(SEVERITIES)}")
     print(f">>> per-year    : {store_dir}")
@@ -330,7 +350,7 @@ def main() -> int:
     rows, worst, missing = [], 0.0, []
     for j, s in enumerate(SEVERITIES):
         arch = read_archived(final_dir, s, tag)
-        if not arch:
+        if not arch or any(yr not in arch for yr in years):
             missing.append(s)
             continue
         for col in names + ["ensemble"]:
@@ -357,7 +377,9 @@ def main() -> int:
                     "max_abs_diff_mean_of_steps", "verdict"])
         w.writerows(rows)
     if missing:
-        print(f"   !! archived series not found for {missing} in {final_dir}: NOT CHECKED")
+        print(f"   !! archived series for {years[0]}-{years[-1]} (tag {tag!r}) not found or "
+              f"incomplete for {missing} in {final_dir}: NOT CHECKED.\n"
+              f"      Run ada/per_diagnostic_all_severities.py with the same --period first.")
     print(f"   largest difference {worst:.2e}  -> {chk.name}")
     passed = not missing and all(r[-1] == "ok" for r in rows)
     print("   PASS: the step series reproduce the trend data" if passed else
@@ -369,7 +391,7 @@ def main() -> int:
     x = np.asarray(years, float)
     for j, s in enumerate(SEVERITIES):
         q = np.array([np.quantile(data[y]["pi_ens"][j], DECILES, method="hazen")
-                      for y in years])                                 # (42, 9)
+                      for y in years])                                 # (n_years, 9)
         mu = np.array([data[y]["pi_ens"][j].mean() for y in years])
         theta_star = np.mean([(data[y]["pi_ens"][j] <= mu[k]).mean()
                               for k, y in enumerate(years)])

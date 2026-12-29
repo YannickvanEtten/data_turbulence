@@ -8,7 +8,8 @@ From cat_outputs/quantile/box_share_ensemble_audit.npz (job 1275459):
     Dec of the SAME year Y) and year: the mean of pi_t and its quantiles within the
     season; trend and relative change.
 
-    python quantile/note_seasonal.py
+    python quantile/note_seasonal.py [--period extended]   (extended: outputs get _1979-2025;
+                                                            decades = first/last ten years of the data)
 Output (cat_outputs/quantile/note/):
     fig_note_seasonal_cycle_moderate.pdf/.png   panel a: cycle, first vs last decade;
                                                 panel b: change per calendar month
@@ -16,6 +17,7 @@ Output (cat_outputs/quantile/note/):
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import sys
 from pathlib import Path
@@ -38,7 +40,6 @@ SEASONS = {"DJF": (12, 1, 2), "MAM": (3, 4, 5), "JJA": (6, 7, 8), "SON": (9, 10,
 PROSSER_MOG = {"DJF": 37, "MAM": 57, "JJA": 31, "SON": 31}      # Table 1, MOG (RESULT_full_trend_42yr.md)
 NAMES = {"light": "LOG", "light_to_moderate": "LMOG", "moderate": "MOG",
          "moderate_to_severe": "MSOG", "severe": "SOG"}
-EARLY, LATE = (1979, 1988), (2011, 2020)
 plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "axes.labelsize": 7.5,
                      "xtick.labelsize": 7, "ytick.labelsize": 7,
                      "axes.edgecolor": qd.INK2, "xtick.color": qd.INK2, "ytick.color": qd.INK2,
@@ -53,16 +54,21 @@ def tidy(ax):
 
 
 def main() -> int:
-    z = np.load(qd.DATA)
+    ap = argparse.ArgumentParser()
+    qd.add_period_arg(ap)
+    args = ap.parse_args()
+    z, P = qd.load(args.period)
+    suf = P.suffix
+    EARLY, LATE = P.windows(10)          # (1979, 1988), (2011, 2020) for the replication period
     t = z["time"].astype("datetime64[ns]")
     yr = t.astype("datetime64[Y]").astype(int) + 1970
     mo = t.astype("datetime64[M]").astype(int) % 12 + 1
     years = np.unique(yr)
     x = years.astype(float)
     sevs = [str(s) for s in z["severities"]]
-    out = qd.DATA.parent / "note"
+    out = qd.OUT_ROOT / "note"
     out.mkdir(exist_ok=True)
-    L = []
+    L = [f"period {P.label} ({P.n} years), decades {EARLY} and {LATE}"] if suf else []
 
     # ------------------------------------------------ per calendar month
     month_fits, cyc = {}, {}
@@ -96,7 +102,7 @@ def main() -> int:
             L.append(f"   {name}: mean {fm['delta']:+.1%} [{fm['lo_ols']:+.1%}, {fm['hi_ols']:+.1%}]{extra} | "
                      + "  ".join(f"q{th:g} {f['delta']:+.0%}" for th, f in zip(TH, fq))
                      + f" | t(log q0.1/mean) {r10['t_ols']:+.1f}")
-    (out / "note_seasonal_numbers.txt").write_text("\n".join(L) + "\n")
+    (out / f"note_seasonal_numbers{suf}.txt").write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
     # ------------------------------------------------ figure (MOG)
@@ -127,7 +133,7 @@ def main() -> int:
     a2.plot(mm, d, "o", ms=3.6, color=qd.C_DEC, mec="white", mew=0.5, zorder=4)
     a2.text(12.6, ann["delta"] * 100, "year", va="center", ha="left", fontsize=7, color=qd.INK,
             clip_on=False)
-    a2.set_ylabel("change 1979–2020 (%)")
+    a2.set_ylabel(f"change {P.label} (%)")
     a2.set_title("b  Change per calendar month", loc="left", color=qd.INK)
     for ax in (a1, a2):
         ax.set_xticks(mm, MONTHS)
@@ -135,7 +141,7 @@ def main() -> int:
         tidy(ax)
     fig.tight_layout(pad=0.4, w_pad=1.6)
     for ext in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_seasonal_cycle_moderate.{ext}", dpi=300 if ext == "png" else None)
+        fig.savefig(out / f"fig_note_seasonal_cycle_moderate{suf}.{ext}", dpi=300 if ext == "png" else None)
     return 0
 
 

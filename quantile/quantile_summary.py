@@ -9,13 +9,14 @@ line = the whole distribution scales up proportionally.
 Same data, quantile definition (Hazen), trend and Fieller interval as
 quantile/quantile_deciles.py, whose functions it imports.
 
-    python quantile/quantile_summary.py
-Output:
+    python quantile/quantile_summary.py [--period extended]
+Output (with _1979-2025 appended for --period extended):
     cat_outputs/quantile/fig_quantile_summary.png / .pdf
     cat_outputs/quantile/quantile_summary.csv
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 from pathlib import Path
 
@@ -33,7 +34,10 @@ THETAS = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95])
 
 
 def main() -> int:
-    z = np.load(qd.DATA)
+    ap = argparse.ArgumentParser()
+    qd.add_period_arg(ap)
+    args = ap.parse_args()
+    z, P = qd.load(args.period)
     sevs = [str(s) for s in z["severities"]]
     year = z["year"]
     years = np.unique(year)
@@ -52,9 +56,9 @@ def main() -> int:
             rows.append((s, f"{th:g}", f))
         rows.append((s, "mean", fm))
 
-    out = qd.DATA.parent
-    with (out / "quantile_summary.csv").open("w") as fh:
-        fh.write("severity,summary,level_1979_pct,level_2020_pct,delta,fieller_lo,fieller_hi,t_ols,dw\n")
+    out = qd.OUT_ROOT
+    with (out / f"quantile_summary{P.suffix}.csv").open("w") as fh:
+        fh.write(f"severity,summary,level_{P.start}_pct,level_{P.end}_pct,delta,fieller_lo,fieller_hi,t_ols,dw\n")
         for s, name, f in rows:
             fh.write(f"{s},{name},{f['fit'][0]*100:.5f},{f['fit'][-1]*100:.5f},{f['delta']:.4f},"
                      f"{f['lo']:.4f},{f['hi']:.4f},{f['t']:.3f},{f['dw']:.3f}\n")
@@ -99,7 +103,7 @@ def main() -> int:
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
         ax.set_ylim(0, top)
-    axes[0].set_ylabel("fitted change 1979→2020 (%)")
+    axes[0].set_ylabel(f"fitted change {P.start}→{P.end} (%)")
     fig.supxlabel("quantile θ of the within-year distribution of the box share",
                   fontsize=8.5, color=qd.INK2, y=0.115)
     # one legend, in words, for the two encodings
@@ -111,17 +115,17 @@ def main() -> int:
                 "θ* = where the mean sits in the distribution"],
                loc="upper right", ncol=3, frameon=False, fontsize=8.5,
                bbox_to_anchor=(0.995, 0.955))
-    fig.suptitle("Fitted 1979–2020 change of each quantile of the turbulent box share, "
+    fig.suptitle(f"Fitted {P.label} change of each quantile of the turbulent box share, "
                  "by severity (ensemble of 21)", x=0.01, ha="left", fontsize=10.5, color=qd.INK)
     fig.text(0.01, 0.01,
              "Per year: quantiles (Hazen) and mean of ~2,920 three-hourly values of the "
-             "cos(lat)-weighted share of Prosser's box above threshold. Linear trend over 42 years; "
-             "Δ = fitted 2020 / fitted 1979 − 1.\nFieller 95 % intervals under OLS errors, pointwise, "
+             f"cos(lat)-weighted share of Prosser's box above threshold. Linear trend over {P.n} years; "
+             f"Δ = fitted {P.end} / fitted {P.start} − 1.\nFieller 95 % intervals under OLS errors, pointwise, "
              "no serial-correlation correction (Durbin–Watson 1.2–1.6), so they are too narrow. "
              "Own y-axis per panel; bars cut at the top carry their upper end.", fontsize=7.5, color=qd.INK2)
     fig.tight_layout(rect=(0, 0.12, 1, 0.9))
     for ext in ("png", "pdf"):
-        p = out / f"fig_quantile_summary.{ext}"
+        p = out / f"fig_quantile_summary{P.suffix}.{ext}"
         fig.savefig(p, dpi=200 if ext == "png" else None)
         print("  ->", p)
     return 0

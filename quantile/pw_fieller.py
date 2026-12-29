@@ -1,4 +1,5 @@
-"""Trend + Fieller interval for the 1979->2020 relative change, under OLS errors and
+"""Trend + Fieller interval for the first-to-last-year relative change (fitted x[-1] /
+fitted x[0] - 1, so 1979->2020 or 1979->2025 depending on the data), under OLS errors and
 under Prais-Winsten AR(1) errors (two-step: rho from the OLS residuals).
 The PW version reproduces MEMO_PREP_2026-11-16 (ensemble mean: LOG [+5.3, +33.2],
 MOG [+18.2, +64.5], SOG [+30.2, +97.1]; PW t 2.92 / 4.13 / 4.77)."""

@@ -21,6 +21,16 @@ fitted line. Output next to the input:
 
     python quantile/quantile_deciles.py                 # moderate (MOG)
     python quantile/quantile_deciles.py --severity severe
+    python quantile/quantile_deciles.py --period extended   # 1979-2025
+
+PERIOD (analysis_period.py). Every script in quantile/ takes --period:
+replication (default) = 1979-2020, reads box_share_ensemble_audit.npz and writes
+the file names it always wrote; extended = 1979-2025, reads
+box_share_ensemble_audit_1979-2025.npz and appends _1979-2025 to every output, so
+the note's figures are never overwritten. Years, axis labels, the 'fitted <last> /
+fitted <first>' wording and the first/last-decade windows all follow the years in
+the data file. The helpers for that (add_period_arg, load, year_ticks, OUT_ROOT)
+live here and are shared by the other scripts.
 """
 from __future__ import annotations
 
@@ -34,7 +44,13 @@ import numpy as np                                               # noqa: E402
 from scipy import stats                                          # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-DATA = REPO / "cat_outputs" / "quantile" / "box_share_ensemble_audit.npz"
+OUT_ROOT = REPO / "cat_outputs" / "quantile"
+DATA = OUT_ROOT / "box_share_ensemble_audit.npz"          # the replication period's file
+
+import sys as _sys                                       # noqa: E402
+if str(REPO) not in _sys.path:
+    _sys.path.insert(0, str(REPO))
+import analysis_period                                   # noqa: E402
 DECILES = np.round(np.arange(0.1, 1.0, 0.1), 2)
 LABEL = {"light": "LOG", "light_to_moderate": "LMOG", "moderate": "MOG",
          "moderate_to_severe": "MSOG", "severe": "SOG"}
@@ -42,6 +58,43 @@ LABEL = {"light": "LOG", "light_to_moderate": "LMOG", "moderate": "MOG",
 # colours: reference palette, slot 1 (deciles) and slot 2 (the mean); text inks
 C_DEC, C_MEAN = "#257de0", "#f47230"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+
+
+# ---------------------------------------------------------------- period helpers
+def add_period_arg(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--period", choices=list(analysis_period.PERIODS),
+                    default=analysis_period.DEFAULT,
+                    help="replication = 1979-2020 (the quantile note, default), "
+                         "extended = 1979-2025. Picks the input file; outputs of any "
+                         "period other than replication get a _<start>-<end> suffix.")
+
+
+def data_path(period: str) -> Path:
+    a, b = analysis_period.PERIODS[period]
+    suffix = analysis_period.Period(a, b, period).suffix
+    return OUT_ROOT / f"box_share_ensemble_audit{suffix}.npz"
+
+
+def load(period: str, data: str | None = None):
+    """(npz, Period). The Period is read from the years IN THE FILE, so labels and
+    file suffixes can never disagree with the data that was plotted."""
+    path = Path(data) if data else data_path(period)
+    if not path.exists():
+        raise SystemExit(f"!! {path} not found. On ADA: sbatch --export=ALL,PERIOD={period} "
+                         f"jobs/31_box_share_series.sbatch, then commit and pull the result.")
+    z = np.load(path)
+    P = analysis_period.from_years(z["year"])
+    if data is None and P.name != period:
+        raise SystemExit(f"!! {path.name} covers {P.start}-{P.end}, not the {period} period "
+                         f"{analysis_period.PERIODS[period]}. Refusing.")
+    print(f"data: {path.name}  ({P.start}-{P.end}, {P.n} years, period {P.name})")
+    return z, P
+
+
+def year_ticks(P, step: int = 10) -> list[int]:
+    """Multiples of `step` inside the period: 1980, 1990, ... (step 20: 1980, 2000, 2020)."""
+    first = -(-P.start // step) * step
+    return list(range(first, P.end + 1, step))
 
 
 def annual_summaries(pi: np.ndarray, year: np.ndarray):
@@ -90,10 +143,11 @@ def fit_with_fieller(x: np.ndarray, y: np.ndarray, level: float = 0.95) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--severity", default="moderate", choices=list(LABEL))
-    ap.add_argument("--data", default=str(DATA))
+    ap.add_argument("--data", default=None, help="explicit input file (overrides --period)")
+    add_period_arg(ap)
     args = ap.parse_args()
 
-    z = np.load(args.data)
+    z, P = load(args.period, args.data)
     sevs = [str(s) for s in z["severities"]]
     pi = z["pi"][sevs.index(args.severity)]
     years, q, mean, theta_star = annual_summaries(pi, z["year"])
@@ -104,10 +158,10 @@ def main() -> int:
     fits = [fit_with_fieller(x, s[1]) for s in series]
 
     # ------------------------------------------------------------- table
-    out_dir = Path(args.data).parent
-    csv = out_dir / f"deciles_trend_{args.severity}.csv"
+    out_dir = Path(args.data).parent if args.data else OUT_ROOT
+    csv = out_dir / f"deciles_trend_{args.severity}{P.suffix}.csv"
     with csv.open("w") as fh:
-        fh.write("summary,level_1979_pct,level_2020_pct,delta,fieller_lo,fieller_hi,t_ols,dw\n")
+        fh.write(f"summary,level_{P.start}_pct,level_{P.end}_pct,delta,fieller_lo,fieller_hi,t_ols,dw\n")
         for (name, _, _), f in zip(series, fits):
             fh.write(f"{name},{f['fit'][0]*100:.5f},{f['fit'][-1]*100:.5f},{f['delta']:.4f},"
                      f"{f['lo']:.4f},{f['hi']:.4f},{f['t']:.3f},{f['dw']:.3f}\n")
@@ -132,24 +186,24 @@ def main() -> int:
         ax.set_axisbelow(True)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
-        ax.set_xticks([1980, 2000, 2020])
+        ax.set_xticks(year_ticks(P, 20))
         ax.margins(y=0.12)
     for ax in axes[:, 0]:
         ax.set_ylabel("share of box in CAT (%)")
     axes[1, 4].text(0.98, 0.03, f"mean sits at θ* ≈ {theta_star.mean():.2f}",
                     transform=axes[1, 4].transAxes, ha="right", va="bottom", fontsize=8, color=INK2)
     fig.suptitle(f"Within-year distribution of the turbulent box share, "
-                 f"{LABEL[args.severity]}, ensemble of 21, 1979–2020: "
+                 f"{LABEL[args.severity]}, ensemble of 21, {P.label}: "
                  f"annual deciles and mean with linear trend",
                  x=0.01, ha="left", fontsize=10.5, color=INK)
     fig.text(0.01, 0.005,
              "Each point: one year's quantile (Hazen) or mean of ~2,920 three-hourly values of the "
-             "cos(lat)-weighted box share.\nΔ: fitted 2020 / fitted 1979 − 1, Fieller 95 % interval "
+             f"cos(lat)-weighted box share.\nΔ: fitted {P.end} / fitted {P.start} − 1, Fieller 95 % interval "
              "under OLS errors (no serial-correlation correction). Own y-axis per panel.",
              fontsize=7.5, color=INK2)
     fig.tight_layout(rect=(0, 0.05, 1, 0.96))
     for ext in ("png", "pdf"):
-        p = out_dir / f"fig_deciles_{args.severity}.{ext}"
+        p = out_dir / f"fig_deciles_{args.severity}{P.suffix}.{ext}"
         fig.savefig(p, dpi=200 if ext == "png" else None)
         print("  ->", p)
     return 0

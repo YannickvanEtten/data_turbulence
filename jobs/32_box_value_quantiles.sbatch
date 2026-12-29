@@ -19,6 +19,13 @@
 #   jid=$(sbatch --parsable --array=0-41%8 jobs/32_box_value_quantiles.sbatch)
 #   sbatch --dependency=afterok:$jid --output=logs/bvq-merge-%j.out jobs/32_box_value_quantiles.sbatch
 #
+# PERIOD (analysis_period.py; PERIOD-2026-12-28). Default 1979-2020 as above.
+# For 1979-2025 (needs jobs/33 with PERIOD=extended first, for the check):
+#   jid=$(sbatch --parsable --export=ALL,PERIOD=extended --array=0-46%8 jobs/32_box_value_quantiles.sbatch)
+#   sbatch --export=ALL,PERIOD=extended --dependency=afterok:$jid --output=logs/bvq-merge-%j.out jobs/32_box_value_quantiles.sbatch
+# Years already on the share skip in seconds, so this computes 2021-2025 only.
+# (Or --array=42-46%8 for just the new years; task i is year 1979 + i.)
+#
 # The %8 is written on the command line on purpose: an --array given to sbatch
 # replaces the whole spec, and 8 is the per-user cap anyway (STATUS 11.9).
 #
@@ -51,6 +58,16 @@ module load pixi
 export PYTHONUNBUFFERED=1
 cd "$REPO" || { echo "cannot cd to $REPO"; exit 1; }
 
+# period -> filename suffix; must match analysis_period.py
+PERIOD=${PERIOD:-replication}
+case "$PERIOD" in
+    replication) SUF="";            Y0=1979; Y1=2020 ;;
+    extended)    SUF="_1979-2025";  Y0=1979; Y1=2025 ;;
+    *) echo "!! unknown PERIOD=$PERIOD (replication | extended)"; exit 2 ;;
+esac
+grep -q analysis_period ada/box_value_quantiles.py || { echo "!! ada/box_value_quantiles.py has no --period support -- git pull first"; exit 3; }
+echo "=== period $PERIOD ($Y0-$Y1), output suffix '${SUF}'"
+
 echo "=== $(hostname) $(date -Is)  git $(git rev-parse --short HEAD)"
 for f in jobs/32_box_value_quantiles.sbatch ada/box_value_quantiles.py ada/box_share_series.py calib_weighted_percentile.py; do
     [ -f "$f" ] || { echo "!! $f missing -- git pull first"; exit 3; }
@@ -59,16 +76,16 @@ done
 grep -q BOX-VALUE-Q-2026-12-10 ada/box_value_quantiles.py || { echo "!! old ada/box_value_quantiles.py -- git pull first"; exit 3; }
 
 if [ -n "${SLURM_ARRAY_TASK_ID:-}" ]; then
-    YEAR=$((1979 + SLURM_ARRAY_TASK_ID))
+    YEAR=$((Y0 + SLURM_ARRAY_TASK_ID))
     echo "=== task $SLURM_ARRAY_TASK_ID -> year $YEAR"
-    pixi run python ada/box_value_quantiles.py --year "$YEAR"
+    pixi run python ada/box_value_quantiles.py --year "$YEAR" --period "$PERIOD"
 else
     echo "=== merge"
     for s in light light_to_moderate moderate moderate_to_severe severe; do
-        f=cat_outputs/final/per_diagnostic_annual_${s}_audit_series.csv
-        [ -f "$f" ] || { echo "!! $f missing: the check cannot run -- git pull first"; exit 3; }
+        f=cat_outputs/final/per_diagnostic_annual_${s}_audit${SUF}_series.csv
+        [ -f "$f" ] || { echo "!! $f missing: the check cannot run -- git pull first, or run jobs/33 with PERIOD=$PERIOD"; exit 3; }
     done
-    pixi run python ada/box_value_quantiles.py --merge
+    pixi run python ada/box_value_quantiles.py --merge --period "$PERIOD"
 fi
 st=$?
 echo "=== exit=$st at $(date -Is)"

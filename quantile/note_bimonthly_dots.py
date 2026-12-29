@@ -6,7 +6,7 @@ winter, labelled by its January; the first winter, 1979, is dropped), FM, AM, JJ
 Within each block one dot per year, spread from left (1979) to right (2020) and coloured
 light (1979) to dark (2020). y: the mean share of the box in turbulence in that block and year.
 
-    python quantile/note_bimonthly_dots.py [--severity moderate]
+    python quantile/note_bimonthly_dots.py [--severity moderate] [--period extended]
 Output: cat_outputs/quantile/note/fig_note_bimonthly_dots_<severity>.pdf/.png
 """
 from __future__ import annotations
@@ -39,8 +39,9 @@ plt.rcParams.update({"font.size": 7.5, "axes.labelsize": 7.5, "xtick.labelsize":
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--severity", default="moderate")
+    qd.add_period_arg(ap)
     args = ap.parse_args()
-    z = np.load(qd.DATA)
+    z, P = qd.load(args.period)
     t = z["time"].astype("datetime64[ns]")
     yr = t.astype("datetime64[Y]").astype(int) + 1970
     mo = t.astype("datetime64[M]").astype(int) % 12 + 1
@@ -68,13 +69,14 @@ def main() -> int:
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=SEQ), ax=ax, fraction=0.035, pad=0.02,
-                      ticks=[1980, 1990, 2000, 2010, 2020])
+                      ticks=qd.year_ticks(P, 10))
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=6.5, length=2)
     fig.tight_layout(pad=0.4)
-    out = qd.DATA.parent / "note"
+    out = qd.OUT_ROOT / "note"
+    out.mkdir(exist_ok=True)
     for e in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_bimonthly_dots_{args.severity}.{e}", dpi=300 if e == "png" else None)
+        fig.savefig(out / f"fig_note_bimonthly_dots_{args.severity}{P.suffix}.{e}", dpi=300 if e == "png" else None)
     return 0
 
 

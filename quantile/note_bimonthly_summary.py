@@ -10,10 +10,11 @@ Two display options:
                                                Delta per block with interval, whole year as orange line
   B  fig_note_bimonthly_ratio.pdf/.png         one panel: Delta(block) / Delta(year), one line per
                                                severity (light LOG -> dark SOG); 1 = grew like the year
-    python quantile/note_bimonthly_summary.py
+    python quantile/note_bimonthly_summary.py [--period extended]   (extended: outputs get _1979-2025)
 """
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import sys
 from pathlib import Path
@@ -51,7 +52,11 @@ def tidy(ax):
 
 
 def main() -> int:
-    z = np.load(qd.DATA)
+    ap = argparse.ArgumentParser()
+    qd.add_period_arg(ap)
+    args = ap.parse_args()
+    z, P = qd.load(args.period)
+    suf = P.suffix
     t = z["time"].astype("datetime64[ns]")
     yr = t.astype("datetime64[Y]").astype(int) + 1970
     mo = t.astype("datetime64[M]").astype(int) % 12 + 1
@@ -70,7 +75,8 @@ def main() -> int:
         res[s] = (fy, fb)
         print(f"{NAMES[s]:<5} year {fy['delta']:+.0%} | " + "  ".join(
             f"{k} {f['delta']:+.0%} [{f['lo_ols']:+.0%},{f['hi_ols']:+.0%}]" for k, f in zip(SHORT, fb)))
-    out = qd.DATA.parent / "note"
+    out = qd.OUT_ROOT / "note"
+    out.mkdir(exist_ok=True)
     xb = np.arange(len(BLOCKS))
 
     # ---------------------------------------------- option A: one panel per severity
@@ -90,7 +96,7 @@ def main() -> int:
         ax.set_xlim(-0.5, len(BLOCKS) - 0.5)
         tidy(ax)
     for ax in axes[:, 0]:
-        ax.set_ylabel("change 1979–2020 (%)")
+        ax.set_ylabel(f"change {P.label} (%)")
     leg = axes[1, 2]
     leg.axis("off")
     h_b = plt.Line2D([], [], color=qd.C_DEC, lw=0, marker="o", ms=3.6, mec="white")
@@ -104,7 +110,7 @@ def main() -> int:
              transform=leg.transAxes, fontsize=6.5, color=qd.INK2, va="top")
     fig.tight_layout(pad=0.4, h_pad=0.9, w_pad=1.0)
     for e in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_bimonthly_change.{e}", dpi=300 if e == "png" else None)
+        fig.savefig(out / f"fig_note_bimonthly_change{suf}.{e}", dpi=300 if e == "png" else None)
     plt.close(fig)
 
     # ---------------------------------------------- option B: relative to the year, one panel
@@ -125,7 +131,7 @@ def main() -> int:
     tidy(ax)
     fig.tight_layout(pad=0.4)
     for e in ("pdf", "png"):
-        fig.savefig(out / f"fig_note_bimonthly_ratio.{e}", dpi=300 if e == "png" else None)
+        fig.savefig(out / f"fig_note_bimonthly_ratio{suf}.{e}", dpi=300 if e == "png" else None)
     plt.close(fig)
     return 0
 

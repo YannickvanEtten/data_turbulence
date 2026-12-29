@@ -26,6 +26,16 @@
 # Nothing else should be reading derived/north_atlantic_audit while this runs
 # (three concurrent readers cost 54 %, RESULT_full_trend_42yr 6).
 #
+# PERIOD (analysis_period.py; PERIOD-2026-12-28)
+#   default            1979-2020, file names as above (the replication / note)
+#   PERIOD=extended    1979-2025: outputs get the suffix _1979-2025, e.g.
+#                      cat_outputs/quantile/box_share_ensemble_audit_1979-2025.npz.
+#                      Per-year files are shared, so only 2021-2025 are computed.
+#                      Needs the 1979-2025 annual series first (jobs/33), because
+#                      the built-in check compares against it:
+#     sbatch --export=ALL,PERIOD=extended jobs/33_annual_series.sbatch
+#     sbatch --export=ALL,PERIOD=extended jobs/31_box_share_series.sbatch
+#
 # BEFORE SUBMITTING (verify the file on ADA, not the commit):
 #   cd $BASE/data_turbulence && git pull
 #   grep -l BOX-SHARE-2026-12-09 jobs/31_box_share_series.sbatch ada/box_share_series.py
@@ -61,9 +71,20 @@ module load pixi
 export PYTHONUNBUFFERED=1
 cd "$REPO" || { echo "cannot cd to $REPO"; exit 1; }
 
+# period -> filename suffix; must match analysis_period.py
+PERIOD=${PERIOD:-replication}
+case "$PERIOD" in
+    replication) SUF="";            Y0=1979; Y1=2020 ;;
+    extended)    SUF="_1979-2025";  Y0=1979; Y1=2025 ;;
+    *) echo "!! unknown PERIOD=$PERIOD (replication | extended)"; exit 2 ;;
+esac
+NEED=$(( (Y1 - Y0 + 1) * 12 ))
+grep -q analysis_period ada/box_share_series.py || { echo "!! ada/box_share_series.py has no --period support -- git pull first"; exit 3; }
+
 echo "=== step 0: configuration on $(hostname) at $(date -Is) ==="
 echo "    git     $(git rev-parse --short HEAD) $(git log -1 --format=%cd --date=iso)"
-echo "    series  $BASE/$SERIES ($(ls -d $BASE/$SERIES/*.zarr 2>/dev/null | wc -l) stores, need 504)"
+echo "    period  $PERIOD ($Y0-$Y1), output suffix '${SUF}'"
+echo "    series  $BASE/$SERIES ($(ls -d $BASE/$SERIES/*.zarr 2>/dev/null | wc -l) stores, need >= $NEED)"
 echo "    thresh  $THRESHOLDS"
 for f in jobs/31_box_share_series.sbatch ada/box_share_series.py; do
     if ! grep -q BOX-SHARE-2026-12-09 "$f" 2>/dev/null; then
@@ -72,16 +93,16 @@ for f in jobs/31_box_share_series.sbatch ada/box_share_series.py; do
     echo "    $(sha256sum "$f")"
 done
 for s in light light_to_moderate moderate moderate_to_severe severe; do
-    f=cat_outputs/final/per_diagnostic_annual_${s}_audit_series.csv
-    [ -f "$f" ] || { echo "!! $f missing: the built-in check cannot run -- git pull first"; exit 3; }
+    f=cat_outputs/final/per_diagnostic_annual_${s}_audit${SUF}_series.csv
+    [ -f "$f" ] || { echo "!! $f missing: the built-in check cannot run -- git pull first, or run jobs/33 with PERIOD=$PERIOD"; exit 3; }
 done
 echo "    other jobs of $USER: $(squeue -h -u "$USER" | grep -v "$SLURM_JOB_ID" | wc -l)"
 echo "    share   $(df -h $BASE | awk 'NR==2 {print $3" used of "$2}')"
 
-echo; echo "=== step 1: box share per step, 1979-2020  $(date -Is) ==="
+echo; echo "=== step 1: box share per step, $Y0-$Y1  $(date -Is) ==="
 s1=$(date +%s)
 pixi run python ada/box_share_series.py --base "$BASE" \
-    --derived-subdir "$SERIES" --thresholds "$THRESHOLDS"
+    --derived-subdir "$SERIES" --thresholds "$THRESHOLDS" --period "$PERIOD"
 st=$?
 echo "=== exit=$st in $(( ($(date +%s) - s1) / 60 )) min at $(date -Is) ==="
 ls -la cat_outputs/quantile/ 2>/dev/null

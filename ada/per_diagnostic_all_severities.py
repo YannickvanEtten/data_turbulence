@@ -3,7 +3,7 @@
 ada/per_diagnostic_all_severities.py
 ====================================
 (FINAL-CHECKS-2026-09-16)
-The fitted per-diagnostic trend (annual, n = 42) at ALL FIVE severities in ONE
+The fitted per-diagnostic trend (annual, n = 42 by default) at ALL FIVE severities in ONE
 pass over the North Atlantic series -- plus a finite-value census of every
 diagnostic in every year, which is the silent-failure sweep the final
 selection asked for.
@@ -58,8 +58,14 @@ thresholds file or severity list differ from the checkpoint's.
 
 OUTPUT (default outdir cat_outputs/final/, so nothing existing is overwritten)
     per_diagnostic_annual_<severity><tag>.csv          one per severity
-    per_diagnostic_annual_<severity><tag>_series.csv   the 42 points
+    per_diagnostic_annual_<severity><tag>_series.csv   one row per year
     finite_fraction_annual<tag>.csv                    year x diagnostic
+
+PERIOD (analysis_period.py). Default --period replication = 1979-2020, the
+original run, file names unchanged. --period extended = 1979-2025: the tag gets
+the suffix _1979-2025 (e.g. per_diagnostic_annual_moderate_audit_1979-2025.csv),
+so the replication files are never touched. The level columns are named after
+the period's first and last year (level_1979,level_2020 or level_1979,level_2025).
 """
 from __future__ import annotations
 
@@ -80,6 +86,7 @@ REPO = Path(__file__).resolve().parents[1]
 BASE = Path("/scistor/SBE-EDS-ClimateKoopman/yen230")
 sys.path.insert(0, str(REPO))
 
+import analysis_period                               # noqa: E402
 import calibration                                   # noqa: E402
 
 SEVERITIES = ["light", "light_to_moderate", "moderate",
@@ -159,8 +166,7 @@ def main() -> int:
     ap.add_argument("--derived-subdir", required=True)
     ap.add_argument("--thresholds", required=True)
     ap.add_argument("--severities", nargs="+", default=SEVERITIES, choices=SEVERITIES)
-    ap.add_argument("--start-year", type=int, default=1979)
-    ap.add_argument("--end-year", type=int, default=2020)
+    analysis_period.add_args(ap)
     ap.add_argument("--outdir", default=str(REPO / "cat_outputs" / "final"))
     ap.add_argument("--tag", default=None,
                     help="filename tag; default '_audit' for an audit series, '' otherwise")
@@ -178,11 +184,12 @@ def main() -> int:
     thresholds, signs, prov = calibration.load_thresholds(tpath)
     names = [k for k in dmod.REFERENCE_TABLE if k in thresholds]
     sevs = [s for s in SEVERITIES if s in args.severities]
-    tag = args.tag if args.tag is not None else (
-        "_audit" if "audit" in args.derived_subdir else "")
+    P = analysis_period.resolve(args)
+    tag = (args.tag if args.tag is not None else (
+        "_audit" if "audit" in args.derived_subdir else "")) + P.suffix
     outdir = Path(args.outdir)
     outdir.mkdir(parents=True, exist_ok=True)
-    years = list(range(args.start_year, args.end_year + 1))
+    years = P.years
 
     # ------------------------------------------------ configuration, first lines
     print(f">>> host        : {socket.gethostname()}  pid {os.getpid()}  "
@@ -192,7 +199,7 @@ def main() -> int:
     cal_dir = str(prov.get("derived_subdir", prov.get("period", "")))
     print(f"    calibrated on {cal_dir!r}, domain {prov.get('calibration_domain')}")
     print(f">>> severities  : {', '.join(sevs)}")
-    print(f">>> years       : {years[0]}-{years[-1]} (n={len(years)}), annual, "
+    print(f">>> years       : {years[0]}-{years[-1]} (n={len(years)}, period {P.name}), annual, "
           f"box {ftc.PROSSER_BOX}")
     print(f">>> diagnostics : {len(names)}")
     print(f">>> output      : {outdir}  tag {tag!r}")
@@ -289,7 +296,7 @@ def main() -> int:
                           hi=(f["slope"] + f["half"]) * span / y0 if y0 > 0 else np.nan)
         p = outdir / f"per_diagnostic_annual_{s}{tag}.csv"
         with p.open("w") as fh:
-            fh.write("diagnostic,level_1979,level_2020,change,ci_lo,ci_hi,t,r2,"
+            fh.write(f"diagnostic,level_{years[0]},level_{years[-1]},change,ci_lo,ci_hi,t,r2,"
                      "status_12_6_level,status_12_6_change\n")
             for n in out:
                 o, f = out[n], out[n]["fit"]
@@ -312,7 +319,7 @@ def main() -> int:
         ens_y0 = ens_fit["slope"] * x[0] + ens_fit["intercept"]
         mean21 = float(np.mean([out[n]["y0"] for n in out]))
         print(f"   {s:<20} significant {n_sig}/21   degenerate {dgn or 'none'}   "
-              f"mean-of-21 1979 {mean21:.4%} vs ensemble {ens_y0:.4%}   -> {p.name}")
+              f"mean-of-21 {years[0]} {mean21:.4%} vs ensemble {ens_y0:.4%}   -> {p.name}")
 
     # ------------------------------------------------ finite census
     fp = outdir / f"finite_fraction_annual{tag}.csv"

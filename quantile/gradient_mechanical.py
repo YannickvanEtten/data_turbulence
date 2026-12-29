@@ -8,19 +8,38 @@ Counterfactual: the 1979 distribution with every value multiplied by one
 factor lambda (and, separately, shifted by one constant delta), chosen so the
 LIGHT exceedance changes exactly as observed. The implied change at the other
 four thresholds is the 'mechanical' gradient.
+
+    python quantile/gradient_mechanical.py [--period extended]
+--period extended reads box_value_*_audit_1979-2025.csv and writes
+gradient_mechanical_1979-2025.csv; the fitted end points are then 1979 and 2025
+(columns e79_*, e25_*). Default: 1979-2020, file names as before (e79_*, e20_*).
 """
+import argparse
+import sys
+from pathlib import Path
+
 import numpy as np, pandas as pd
 from scipy.optimize import brentq
 
-Q = pd.read_csv("cat_outputs/quantile/box_value_quantiles_audit.csv")
-E = pd.read_csv("cat_outputs/quantile/box_value_exceedance_audit.csv")
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+import analysis_period                                   # noqa: E402
+
+_ap = argparse.ArgumentParser()
+analysis_period.add_args(_ap)
+P = analysis_period.resolve(_ap.parse_args())
+QDIR = REPO / "cat_outputs" / "quantile"
+Q = pd.read_csv(QDIR / f"box_value_quantiles_audit{P.suffix}.csv")
+E = pd.read_csv(QDIR / f"box_value_exceedance_audit{P.suffix}.csv")
 Q, E = Q[Q.period == "annual"], E[E.period == "annual"]
 SEV = ["light", "light_to_moderate", "moderate", "moderate_to_severe", "severe"]
-years = np.arange(1979, 2021); x = years.astype(float)
+years = np.arange(P.start, P.end + 1); x = years.astype(float)
+E0, E1 = f"e{str(P.start)[2:]}", f"e{str(P.end)[2:]}"     # 'e79', 'e20' (or 'e25')
+print(f"period {P.label} ({P.n} years)")
 
 def fit_ends(y):
     b, a = np.polyfit(x, y, 1)
-    return a + b * 1979, a + b * 2020
+    return a + b * P.start, a + b * P.end
 
 def exceed_from_curve(c, th, q):
     """Exceedance 1-G(c) from a percentile curve, interpolating log(1-theta) in q
@@ -71,15 +90,15 @@ for d, g in Q.groupby("diagnostic"):
     for s in SEV:
         out[f"obs_{s}"] = obs[s][2]
         out[f"base_err_{s}"] = base[s] / obs[s][0] - 1
-        out[f"e79_{s}"] = obs[s][0]; out[f"e20_{s}"] = obs[s][1]
+        out[f"{E0}_{s}"] = obs[s][0]; out[f"{E1}_{s}"] = obs[s][1]
     rows.append(out)
 R = pd.DataFrame(rows).set_index("diagnostic")
-R.to_csv("cat_outputs/quantile/gradient_mechanical.csv")
+R.to_csv(QDIR / f"gradient_mechanical{P.suffix}.csv")
 
 VALID_TOL = 0.05
 R["grid_ok"] = R.filter(like="base_err").abs().max(axis=1) <= VALID_TOL
 R["scale_ok"] = R["grid_ok"] & R["scale_light"].notna()
-R.to_csv("cat_outputs/quantile/gradient_mechanical.csv")
+R.to_csv(QDIR / f"gradient_mechanical{P.suffix}.csv")
 bad = R.index[~R.scale_ok].tolist()
 print(f"excluded ({len(bad)}): {bad}  -- thresholds beyond the stored percentile grid, or signed values")
 
@@ -93,8 +112,8 @@ for d, r in R[R.scale_ok].iterrows():
     print(f"{d:<22}{o:>32}  {c:>32}  {share(r):6.2f}")
 
 V = R[R.scale_ok]
-obs_e = [V[f"e20_{s}"].mean() / V[f"e79_{s}"].mean() - 1 for s in SEV]
-cf_e = [(V[f"e79_{s}"] * (1 + V[f"scale_{s}"])).mean() / V[f"e79_{s}"].mean() - 1 for s in SEV]
+obs_e = [V[f"{E1}_{s}"].mean() / V[f"{E0}_{s}"].mean() - 1 for s in SEV]
+cf_e = [(V[f"{E0}_{s}"] * (1 + V[f"scale_{s}"])).mean() / V[f"{E0}_{s}"].mean() - 1 for s in SEV]
 print(f"\nENSEMBLE over the {len(V)} valid diagnostics (mean of exceedance shares)")
 print("   observed       : " + " ".join(f"{v:+6.1%}" for v in obs_e))
 print("   uniform scaling: " + " ".join(f"{v:+6.1%}" for v in cf_e))

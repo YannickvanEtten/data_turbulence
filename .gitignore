@@ -71,3 +71,7 @@ desktop.ini
 #                     saved inside it; clearing outputs before committing
 #                     drops it to a few KB, but that is your call, not mine.
 # ---------------------------------------------------------------------------
+
+# Input of notebooks/walkthrough.ipynb, cut from ADA by ada/extract_days.py (~120 MB)
+notebooks/walkthrough_data/
+notebooks/walkthrough_data.tar

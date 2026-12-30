@@ -1,0 +1,89 @@
+=== configuration on node220 at 2026-12-30T05:34:48+00:00 ===
+    git     6feaf8e 2026-12-29 17:04:00 +0100
+    period  extended (1979-2025), output suffix '_1979-2025'
+    stores  all 564 months of 1979-2025 present
+>>> host        : node220  pid 1766067  2026-12-30T05:34:55
+>>> series      : /scistor/SBE-EDS-ClimateKoopman/yen230/derived/north_atlantic_audit
+>>> thresholds  : /scistor/SBE-EDS-ClimateKoopman/yen230/calibration/thresholds_2026-09-11.json
+    calibrated on 'derived/global_audit (12 stores)', domain global
+>>> severities  : light, light_to_moderate, moderate, moderate_to_severe, severe
+>>> years       : 1979-2025 (n=47, period extended), annual, box {'lat': (36.0, 60.0), 'lon': (-55.0, -10.0)}
+>>> diagnostics : 21
+>>> output      : cat_outputs/final  tag '_audit_1979-2025'
+>>> store attrs : audit_fixes='meridional_metric+four_variable_provenance' (diagnostics_na_1979-01.zarr)
+    pairing OK
+
+   1979 done in  33.0 s   min finite 1.000000 (magnitude_pv)   rss 6.2 G   ~25 min to go
+   1980 done in  29.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~24 min to go
+   1981 done in  32.7 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~23 min to go
+   1982 done in  32.8 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~23 min to go
+   1983 done in  32.2 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~23 min to go
+   1984 done in  31.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~22 min to go
+   1985 done in  31.5 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~21 min to go
+   1986 done in  31.6 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~21 min to go
+   1987 done in  31.2 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~20 min to go
+   1988 done in  31.5 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~20 min to go
+   1989 done in  31.8 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~19 min to go
+   1990 done in  31.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~19 min to go
+   1991 done in  31.5 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~18 min to go
+   1992 done in  31.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~17 min to go
+   1993 done in  30.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~17 min to go
+   1994 done in  32.0 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~16 min to go
+   1995 done in  31.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~16 min to go
+   1996 done in  30.1 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~15 min to go
+   1997 done in  30.0 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~15 min to go
+   1998 done in  30.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~14 min to go
+   1999 done in  30.6 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~14 min to go
+   2000 done in  31.8 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~13 min to go
+   2001 done in  30.1 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~13 min to go
+   2002 done in  30.2 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~12 min to go
+   2003 done in  29.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~11 min to go
+   2004 done in  30.3 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~11 min to go
+   2005 done in  31.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~10 min to go
+   2006 done in  31.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~10 min to go
+   2007 done in  30.8 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~9 min to go
+   2008 done in  30.3 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~9 min to go
+   2009 done in  29.5 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~8 min to go
+   2010 done in  29.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~8 min to go
+   2011 done in  30.1 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~7 min to go
+   2012 done in  31.1 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~7 min to go
+   2013 done in  30.7 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~6 min to go
+   2014 done in  30.3 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~6 min to go
+   2015 done in  29.8 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~5 min to go
+   2016 done in  30.2 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~5 min to go
+   2017 done in  32.2 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~4 min to go
+   2018 done in  32.2 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~4 min to go
+   2019 done in  31.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~3 min to go
+   2020 done in  29.6 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~3 min to go
+   2021 done in  29.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~2 min to go
+   2022 done in  29.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~2 min to go
+   2023 done in  29.4 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~1 min to go
+   2024 done in  29.7 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~1 min to go
+   2025 done in  29.9 s   min finite 1.000000 (magnitude_pv)   rss 6.3 G   ~0 min to go
+
+   loaded in 24.2 min
+
+   light                significant 19/21   degenerate none   mean-of-21 1979 4.8394% vs ensemble 4.8394%   -> per_diagnostic_annual_light_audit_1979-2025.csv
+   light_to_moderate    significant 20/21   degenerate none   mean-of-21 1979 1.5684% vs ensemble 1.5684%   -> per_diagnostic_annual_light_to_moderate_audit_1979-2025.csv
+   moderate             significant 17/21   degenerate none   mean-of-21 1979 0.7175% vs ensemble 0.7175%   -> per_diagnostic_annual_moderate_audit_1979-2025.csv
+   moderate_to_severe   significant 17/21   degenerate none   mean-of-21 1979 0.3599% vs ensemble 0.3599%   -> per_diagnostic_annual_moderate_to_severe_audit_1979-2025.csv
+   severe               significant 15/21   degenerate none   mean-of-21 1979 0.1764% vs ensemble 0.1764%   -> per_diagnostic_annual_severe_audit_1979-2025.csv
+
+FINITE CENSUS — 47 years x 21 diagnostics in the box -> finite_fraction_annual_audit_1979-2025.csv
+   every diagnostic is finite in every cell of every year
+
+   wall 24.2 min, peak RSS 6.3 GB
+=== exit=0 in 24 min at 2026-12-30T05:59:07+00:00 ===
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 94452 Dec 30 05:59 cat_outputs/final/_checkpoint_annual_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  1117 Dec 30 05:34 cat_outputs/final/_checkpoint_annual_audit_1979-2025.json
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 13538 Dec 30 05:59 cat_outputs/final/finite_fraction_annual_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  1837 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_light_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 11848 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_light_audit_1979-2025_series.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  1836 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_light_to_moderate_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 11848 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_light_to_moderate_audit_1979-2025_series.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  1839 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_moderate_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 11848 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_moderate_audit_1979-2025_series.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  1839 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_moderate_to_severe_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 11848 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_moderate_to_severe_audit_1979-2025_series.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  1841 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_severe_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 11848 Dec 30 05:59 cat_outputs/final/per_diagnostic_annual_severe_audit_1979-2025_series.csv

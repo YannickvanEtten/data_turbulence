@@ -1,0 +1,49 @@
+=== period extended (1979-2025), output suffix '_1979-2025'
+=== node220 2026-12-30T06:14:17+00:00  git 6feaf8e
+    0d3f9ce5a352a2b751404b3f5e035a83f3d000efc7a319653e68c5bd41736356  jobs/32_box_value_quantiles.sbatch
+    d02a0b0d163e08d35b32ded66aeea14bbaba253839f01d5a5b41f60d81f88120  ada/box_value_quantiles.py
+    2ccc052cf8605c02d4cf27a2208af1a1cf5187d164aba22484dcf53a9b4d3b72  ada/box_share_series.py
+    691deabcf29ba8a0339297d4990e942a7ccf9080084e30c2153012afd5ecca0e  calib_weighted_percentile.py
+=== merge
+>>> BOX-VALUE-Q-2026-12-10   merge
+>>> host node220  pid 1769183  2026-12-30T06:14:19
+>>> series /scistor/SBE-EDS-ClimateKoopman/yen230/derived/north_atlantic_audit
+>>> thresholds /scistor/SBE-EDS-ClimateKoopman/yen230/calibration/thresholds_2026-09-11.json
+>>> per-year /scistor/SBE-EDS-ClimateKoopman/yen230/derived/box_value_q_audit
+>>> period extended 1979-2025 (n=47), output tag '_audit_1979-2025'
+    pairing OK (audit_fixes='meridional_metric+four_variable_provenance')
+   -> /net/sys/pscst201/SBE-EDS-ClimateKoopman@ada-nodes/yen230/data_turbulence/cat_outputs/quantile/box_value_quantiles_audit_1979-2025.csv (3.8 MB)
+   -> /net/sys/pscst201/SBE-EDS-ClimateKoopman@ada-nodes/yen230/data_turbulence/cat_outputs/quantile/box_value_exceedance_audit_1979-2025.csv (1.9 MB)
+
+CHECK — annual exceedance vs the archived annual series (tolerance 1e-08)
+   light                failures 0 of 21
+   light_to_moderate    failures 0 of 21
+   moderate             failures 0 of 21
+   moderate_to_severe   failures 0 of 21
+   severe               failures 0 of 21
+   PASS: same data, weights and thresholds as the trend series
+
+QUICK LOOK — annual, fitted 1979->2025 change of the box percentiles (preliminary, plain OLS; analysis is local)
+   diagnostic                  0.5      0.9     0.97     0.99   0.9965    0.999
+   brown1                    +2.6%    +3.4%    +4.8%    +6.1%    +7.2%    +8.3%
+   brown2                    -2.8%    +9.8%   +16.7%   +20.4%   +21.1%   +20.3%
+   colson_panofsky           -0.4%    +8.1%    +9.1%   +10.2%   +19.0%   +89.7%
+   deformation               +3.3%    +4.2%    +5.1%    +5.9%    +6.5%    +7.0%
+   endlich                   +0.1%    +3.8%    +5.2%    +5.6%    +5.7%    +6.0%
+   f2d                      -53.5%   +11.1%   +14.1%   +17.2%   +25.0%   +40.7%
+   horizontal_divergence     -1.0%    +0.9%    +1.6%    +1.8%    +1.8%    +1.7%
+   magnitude_pv              +3.7%    +2.8%    +2.4%    +3.4%    +4.3%    +4.7%
+   ncsu1                   +790.3%   +25.2%   +33.3%   +35.0%   +33.6%   +29.4%
+   negative_richardson       -2.5%    +6.6%    +9.6%   +10.3%   +10.5%   +10.5%
+   ngm1                      +7.0%    +9.5%    +9.7%    +9.9%   +10.5%   +11.8%
+   ngm2                      +5.6%    +6.7%    +5.7%    +5.2%    +5.2%    +5.7%
+   nva                       -3.3%   +11.7%   +12.0%   +11.8%   +11.2%   +10.4%
+   rva_magnitude             +9.1%   +11.6%   +11.3%   +10.8%   +10.2%    +9.4%
+   temperature_gradient      -2.1%    +2.5%    +4.3%    +5.0%    +5.3%    +5.3%
+   ti1                       +0.8%    +7.5%   +11.6%   +13.4%   +13.8%   +13.4%
+   ti2                       +1.3%    +5.6%    +8.8%    +9.8%    +9.9%    +9.3%
+   ubf                       +3.8%    +5.5%    +6.2%    +6.3%    +5.9%    +5.2%
+   vertical_wind_shear       -2.3%    +2.8%    +4.7%    +5.5%    +5.4%    +5.1%
+   vorticity_squared        +13.7%    +8.6%    +8.3%   +11.7%   +15.5%   +19.0%
+   wind_speed                +3.0%    +3.8%    +3.5%    +3.2%    +3.2%    +3.4%
+=== exit=0 at 2026-12-30T06:14:20+00:00

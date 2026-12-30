@@ -1,0 +1,120 @@
+=== step 0: configuration on node220 at 2026-12-30T05:59:09+00:00 ===
+    git     6feaf8e 2026-12-29 17:04:00 +0100
+    period  extended (1979-2025), output suffix '_1979-2025'
+    series  /scistor/SBE-EDS-ClimateKoopman/yen230/derived/north_atlantic_audit (564 stores, need >= 564)
+    thresh  /scistor/SBE-EDS-ClimateKoopman/yen230/calibration/thresholds_2026-09-11.json
+    d048c35ad5e805d4d638bb7fc77d505ca1c4d93baa38bd45f0eb8f63fe751ac5  jobs/31_box_share_series.sbatch
+    2ccc052cf8605c02d4cf27a2208af1a1cf5187d164aba22484dcf53a9b4d3b72  ada/box_share_series.py
+    other jobs of yen230: 2
+    share   909G used of 2.5T
+
+=== step 1: box share per step, 1979-2025  2026-12-30T05:59:09+00:00 ===
+>>> BOX-SHARE-2026-12-09
+>>> host        : node220  pid 1766552  2026-12-30T05:59:10
+>>> series      : /scistor/SBE-EDS-ClimateKoopman/yen230/derived/north_atlantic_audit
+>>> thresholds  : /scistor/SBE-EDS-ClimateKoopman/yen230/calibration/thresholds_2026-09-11.json
+    calibrated on 'derived/global_audit (12 stores)', domain global
+>>> years       : 1979-2025 (n=47, period extended), every 3-hourly step, box {'lat': (36.0, 60.0), 'lon': (-55.0, -10.0)}
+>>> diagnostics : 21   severities: light, light_to_moderate, moderate, moderate_to_severe, severe
+>>> per-year    : /scistor/SBE-EDS-ClimateKoopman/yen230/derived/box_share_audit
+>>> repo output : /net/sys/pscst201/SBE-EDS-ClimateKoopman@ada-nodes/yen230/data_turbulence/cat_outputs/quantile  tag '_audit_1979-2025'
+>>> store attrs : audit_fixes='meridional_metric+four_variable_provenance' (diagnostics_na_1979-01.zarr)
+    pairing OK
+
+   1979 already done (box_share_1979.npz)
+   1980 already done (box_share_1980.npz)
+   1981 already done (box_share_1981.npz)
+   1982 already done (box_share_1982.npz)
+   1983 already done (box_share_1983.npz)
+   1984 already done (box_share_1984.npz)
+   1985 already done (box_share_1985.npz)
+   1986 already done (box_share_1986.npz)
+   1987 already done (box_share_1987.npz)
+   1988 already done (box_share_1988.npz)
+   1989 already done (box_share_1989.npz)
+   1990 already done (box_share_1990.npz)
+   1991 already done (box_share_1991.npz)
+   1992 already done (box_share_1992.npz)
+   1993 already done (box_share_1993.npz)
+   1994 already done (box_share_1994.npz)
+   1995 already done (box_share_1995.npz)
+   1996 already done (box_share_1996.npz)
+   1997 already done (box_share_1997.npz)
+   1998 already done (box_share_1998.npz)
+   1999 already done (box_share_1999.npz)
+   2000 already done (box_share_2000.npz)
+   2001 already done (box_share_2001.npz)
+   2002 already done (box_share_2002.npz)
+   2003 already done (box_share_2003.npz)
+   2004 already done (box_share_2004.npz)
+   2005 already done (box_share_2005.npz)
+   2006 already done (box_share_2006.npz)
+   2007 already done (box_share_2007.npz)
+   2008 already done (box_share_2008.npz)
+   2009 already done (box_share_2009.npz)
+   2010 already done (box_share_2010.npz)
+   2011 already done (box_share_2011.npz)
+   2012 already done (box_share_2012.npz)
+   2013 already done (box_share_2013.npz)
+   2014 already done (box_share_2014.npz)
+   2015 already done (box_share_2015.npz)
+   2016 already done (box_share_2016.npz)
+   2017 already done (box_share_2017.npz)
+   2018 already done (box_share_2018.npz)
+   2019 already done (box_share_2019.npz)
+   2020 already done (box_share_2020.npz)
+   2021 done in  33.1 s   steps 2920   |ratio-mean| 1.4e-17   NaN steps 0   rss 6.0 G   ~2 min to go
+   2022 done in  33.0 s   steps 2920   |ratio-mean| 1.4e-17   NaN steps 0   rss 6.1 G   ~2 min to go
+   2023 done in  32.1 s   steps 2920   |ratio-mean| 2.8e-17   NaN steps 0   rss 6.1 G   ~1 min to go
+   2024 done in  30.2 s   steps 2928   |ratio-mean| 1.4e-17   NaN steps 0   rss 6.1 G   ~1 min to go
+   2025 done in  25.8 s   steps 2920   |ratio-mean| 2.8e-17   NaN steps 0   rss 6.1 G   ~0 min to go
+
+   137336 steps written
+   -> /net/sys/pscst201/SBE-EDS-ClimateKoopman@ada-nodes/yen230/data_turbulence/cat_outputs/quantile/box_share_ensemble_audit_1979-2025.npz  (5.9 MB)
+   -> /scistor/SBE-EDS-ClimateKoopman/yen230/derived/box_share_audit/box_share_per_diagnostic_audit_1979-2025.npz  (142.3 MB)
+
+CHECK — yearly means of the step series vs the archived annual series (tolerance 1e-08)
+   light                21 + ensemble x 47 years   failures 0
+   light_to_moderate    21 + ensemble x 47 years   failures 0
+   moderate             21 + ensemble x 47 years   failures 0
+   moderate_to_severe   21 + ensemble x 47 years   failures 0
+   severe               21 + ensemble x 47 years   failures 0
+   largest difference 5.00e-09  -> annual_mean_check_audit_1979-2025.csv
+   PASS: the step series reproduce the trend data
+
+QUICK LOOK — ensemble, within-year distribution of pi_t (preliminary: plain OLS, Hazen quantiles; the analysis is done locally)
+   light                mean  +17%   mean sits at theta* = 0.57   zero steps 0.0%
+                        deciles 0.1..0.9:   +31%    +26%    +21%    +19%    +18%    +17%    +16%    +15%    +12%
+   light_to_moderate    mean  +26%   mean sits at theta* = 0.61   zero steps 0.0%
+                        deciles 0.1..0.9:   +55%    +43%    +35%    +32%    +31%    +30%    +28%    +26%    +21%
+   moderate             mean  +35%   mean sits at theta* = 0.64   zero steps 0.1%
+                        deciles 0.1..0.9:   +78%    +60%    +48%    +43%    +43%    +42%    +40%    +37%    +30%
+   moderate_to_severe   mean  +42%   mean sits at theta* = 0.67   zero steps 0.7%
+                        deciles 0.1..0.9:  +120%    +83%    +66%    +57%    +54%    +54%    +51%    +47%    +40%
+   severe               mean  +51%   mean sits at theta* = 0.70   zero steps 3.4%
+                        deciles 0.1..0.9:  +256%   +126%    +89%    +77%    +71%    +68%    +64%    +59%    +51%
+
+   wall 2.7 min, peak RSS 6.1 GB
+=== exit=0 in 2 min at 2026-12-30T06:01:56+00:00 ===
+total 16742
+drwxr-xr-x 3 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C       0 Dec 30 06:01 .
+drwxr-xr-x 8 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C       0 Dec 29 15:58 ..
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C    5184 Dec  9 15:26 annual_mean_check_audit.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C    5184 Dec 30 06:01 annual_mean_check_audit_1979-2025.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 5281992 Dec  9 15:26 box_share_ensemble_audit.npz
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 5911258 Dec 30 06:01 box_share_ensemble_audit_1979-2025.npz
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C    3876 Dec 11 04:06 box_value_check_audit.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 1672541 Dec 11 04:06 box_value_exceedance_audit.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C 3426031 Dec 11 04:06 box_value_quantiles_audit.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C     687 Dec 10 11:30 deciles_trend_moderate.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C   41863 Dec 10 11:30 fig_deciles_moderate.pdf
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  303369 Dec 10 11:30 fig_deciles_moderate.png
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C   32307 Dec 10 11:30 fig_quantile_summary.pdf
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  230925 Dec 10 11:30 fig_quantile_summary.png
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C   26266 Dec 10 11:30 fig_seasonal_cycle_moderate.pdf
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C  177463 Dec 10 11:30 fig_seasonal_cycle_moderate.png
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C   11394 Dec 29 15:58 gradient_mechanical.csv
+drwxr-xr-x 2 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C       0 Dec 29 15:58 note
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C    3661 Dec 10 11:30 quantile_summary.csv
+-rw-r--r-- 1 yen230 R_SciStor-SBE-EDS-ClimateKoopman_C    3890 Dec 10 11:30 seasonal_cycle.csv
+    bring back: git add cat_outputs/quantile logs/box-share-1012276.out
